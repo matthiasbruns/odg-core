@@ -1,0 +1,6 @@
+date: 2026-11-26T17:05:00Z  sha: ff037aa34b72b3e78ef99f9de4a8f3c320bdcc4b  platform: linux/amd64  runtime: podman version 6.1.4
+image: localhost/odg-core:pr1281-ff037aa3-loaderfix-amd64 eada75576d722983d07bd6c350daf9f479135157fb722e52fe2dc8dd68e60a0e amd64
+ld-linux entries in image: lib64/ld-linux-x86-64.so.2 usr/lib64/ld-linux-x86-64.so.2 
+PT_INTERP of /usr/bin/python3.14: /lib64/ld-linux-x86-64.so.2
+python3 -c print(1) -> 1
+/usr/bin/freshclam --version -> ERROR: Can't open/parse the config file /etc/freshclam.conf

@@ -1,0 +1,10 @@
+2026-11-26 17:06:52 [info     ] starting freshclam daemon
+2026-11-26 17:06:52 [info     ] waiting for freshclam to download virus definitions seconds=45
+2026-11-26 17:07:37 [info     ] starting clamd
+2026-11-26 17:07:37 [info     ] launching clamav worker
+PROBE: clamd socket present: True
+PROBE: scan result: ClamAVMalwareFinding ClamAV 1.5.4 Eicar-Test-Signature
+PROBE: clamd.log has 44 lines
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> +++ Started at Thu Nov 26 17:07:37 2026
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> Received 0 file descriptor(s) from systemd.
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> clamd daemon 1.5.4 (OS: Linux, ARCH: aarch64, CPU: aarch64)

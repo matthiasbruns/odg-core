@@ -1,0 +1,33 @@
+# registry.k8s.io/pause has no `sleep` binary, like the scratch-based PR image.
+# exec-sleep: the hook the extension charts still use; sleep-action: native preStop sleep.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: exec-sleep
+spec:
+  terminationGracePeriodSeconds: 120
+  containers:
+    - name: c
+      image: registry.k8s.io/pause:3.10
+      imagePullPolicy: IfNotPresent
+      lifecycle:
+        preStop:
+          exec:
+            command:
+              - sleep
+              - "20"
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sleep-action
+spec:
+  terminationGracePeriodSeconds: 120
+  containers:
+    - name: c
+      image: registry.k8s.io/pause:3.10
+      imagePullPolicy: IfNotPresent
+      lifecycle:
+        preStop:
+          sleep:
+            seconds: 20

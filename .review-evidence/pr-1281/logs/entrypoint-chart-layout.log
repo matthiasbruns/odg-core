@@ -1,0 +1,11 @@
+2026-11-26 17:06:52 [info     ] starting freshclam daemon
+2026-11-26 17:06:52 [info     ] waiting for freshclam to download virus definitions seconds=45
+2026-11-26 17:07:37 [info     ] starting clamd
+2026-11-26 17:07:37 [info     ] launching clamav worker
+PROBE: clamd socket present: True
+ERROR: Can't open/parse the config file /etc/freshclam.conf
+PROBE: scan raised: CalledProcessError Command '['/usr/bin/freshclam', '--version']' returned non-zero exit status 2.
+PROBE: clamd.log has 44 lines
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> +++ Started at Thu Nov 26 17:07:37 2026
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> Received 0 file descriptor(s) from systemd.
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> clamd daemon 1.5.4 (OS: Linux, ARCH: aarch64, CPU: aarch64)

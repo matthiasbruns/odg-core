@@ -1,0 +1,108 @@
+
+## setup
+date:     2026-11-26T17:05:13Z
+sha:      ff037aa34b72b3e78ef99f9de4a8f3c320bdcc4b (test if x86 builds)
+runtime:  podman version 6.1.4
+platform: linux/arm64
+image: localhost/odg-core:pr1281-ff037aa3 dc2b613c61888e9942aeb5aa3de46e91d46f226fb2951be26309b9b005fc1956
+image: localhost/odg-core:pr1281-ff037aa3-loaderfix a639ab791dd6ab18c0f1a73e0442dcc2a7c6262a1c9691044c5fdeabb5f34369
+image: localhost/odg-core:pr1281-ff037aa3-installer 107e09d93ea3b78e43473879d86c000ef6bf297bb93bad8bb6fdb8f562ad0ae2
+loader-fix.patch:
+    --- a/Dockerfile
+    +++ b/Dockerfile
+    @@ -102,2 +102,6 @@
+      && mkdir -p /rootfs/usr/lib64 /rootfs/lib64 \
+    + && for loader in /rootfs/usr/lib/ld-linux-* /rootfs/usr/lib64/ld-linux-*; do \
+    +        [ -e "$loader" ] || continue; \
+    +        ln -sf "${loader#/rootfs}" "/rootfs${loader#/rootfs/usr}"; \
+    +    done \
+      && cp -a /clamav-libs/usr/lib64/. /rootfs/usr/lib64/ \
+
+## F0 unmodified head: no process can start (dynamic loader missing)
+python3 -c print(1) -> {  "msg": "exec container process (missing dynamic library?) `/opt/venv/bin/python3`: No such file or directory",  "level": "error",  "time": "2026-11-26T17:06:45.817898Z"}
+/usr/bin/freshclam --version -> {  "msg": "exec container process (missing dynamic library?) `/usr/bin/freshclam`: No such file or directory",  "level": "error",  "time": "2026-11-26T17:06:45.987484Z"}
+/usr/local/bin/pg_dump --version -> {  "msg": "exec container process (missing dynamic library?) `/usr/local/bin/pg_dump`: No such file or directory",  "level": "error",  "time": "2026-11-26T17:06:46.144563Z"}
+installer stage: PT_INTERP of python3.14 = interpreter: /lib/ld-linux-aarch64.so.1
+installer stage: /lib -> usr/lib, rpm -ql glibc lists: /usr/lib/ld-linux-aarch64.so.1
+installer stage: /rootfs/lib holds: []
+final image ld-linux entries: usr/lib/ld-linux-aarch64.so.1 
+head: {  "msg": "exec container process (missing dynamic library?) `/opt/venv/bin/python3`: No such file or directory",  "level": "error",  "time": "2026-11-26T
+
+head + loader-fix.patch: python ok
+RESULT F0: REPRODUCED (head cannot exec python; same head with only the loader symlink can)
+
+## binaries: head + loader-fix vs installer stage
+localhost/odg-core:pr1281-ff037aa3-loaderfix sh=None sleep=None git=/usr/bin/git helm=None git-remote-https=False
+localhost/odg-core:pr1281-ff037aa3-installer sh=/usr/bin/sh sleep=/usr/bin/sleep git=/usr/bin/git helm=None git-remote-https=True
+
+## F1 malware hit raises instead of returning a finding (+ F2 clamd log lost)
+--- entrypoint run: chart-layout
+2026-11-26 17:06:52 [info     ] starting freshclam daemon
+2026-11-26 17:06:52 [info     ] waiting for freshclam to download virus definitions seconds=45
+2026-11-26 17:07:37 [info     ] starting clamd
+2026-11-26 17:07:37 [info     ] launching clamav worker
+PROBE: clamd socket present: True
+ERROR: Can't open/parse the config file /etc/freshclam.conf
+PROBE: scan raised: CalledProcessError Command '['/usr/bin/freshclam', '--version']' returned non-zero exit status 2.
+PROBE: clamd.log has 44 lines
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> +++ Started at Thu Nov 26 17:07:37 2026
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> Received 0 file descriptor(s) from systemd.
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> clamd daemon 1.5.4 (OS: Linux, ARCH: aarch64, CPU: aarch64)
+--- entrypoint run: control
+2026-11-26 17:06:52 [info     ] starting freshclam daemon
+2026-11-26 17:06:52 [info     ] waiting for freshclam to download virus definitions seconds=45
+2026-11-26 17:07:37 [info     ] starting clamd
+2026-11-26 17:07:37 [info     ] launching clamav worker
+PROBE: clamd socket present: True
+PROBE: scan result: ClamAVMalwareFinding ClamAV 1.5.4 Eicar-Test-Signature
+PROBE: clamd.log has 44 lines
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> +++ Started at Thu Nov 26 17:07:37 2026
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> Received 0 file descriptor(s) from systemd.
+PROBE: clamd.log line: Thu Nov 26 17:07:37 2026 -> clamd daemon 1.5.4 (OS: Linux, ARCH: aarch64, CPU: aarch64)
+RESULT F1: REPRODUCED (chart layout raises on EICAR; control with /etc/freshclam.conf returns the finding)
+clamd.log lines: 44, of which forwarded to stdout: 0
+--- control: entrypoint's _tail_log thread without and with os.execv
+noexec: clamd-line worker done 
+exec: worker done 
+RESULT F2: REPRODUCED (clamd.log has 44 lines, none reach container stdout)
+
+## F3 freshclam OnUpdateExecute hook never runs (no /bin/sh)
+localhost/odg-core:pr1281-ff037aa3-loaderfix: freshclam rc=0 updated=3 status-file=MISSING
+localhost/odg-core:pr1281-ff037aa3-installer: freshclam rc=0 updated=3 status-file=up-to-date
+RESULT F3: REPRODUCED (same update, hook output only where /bin/sh exists)
+
+## F4 SLA report: git clone over https fails although /usr/bin/git is present
+localhost/odg-core:pr1281-ff037aa3-loaderfix: clone_into raised: GitCommandError n-component-model/odg-core /tmp/tmp6azvolaa stderr: 'warning: templates not found in /usr/share/git-core/templates git: 'remote-https' is not a git command. See 'git --help'. fatal: remote helper 'https' aborted session'
+localhost/odg-core:pr1281-ff037aa3-installer: clone ok
+RESULT F4: REPRODUCED
+
+## F5 preStop 'exec: sleep' hooks remaining in extension charts
+charts/extensions/charts/bdba/templates/bdba.yaml:93:                  - sleep
+charts/extensions/charts/codeql/templates/codeql.yaml:87:                  - sleep
+charts/extensions/charts/crypto/templates/crypto.yaml:91:                  - sleep
+charts/extensions/charts/issue-replicator/templates/issue-replicator.yaml:82:                  - sleep
+charts/extensions/charts/osid/templates/osid.yaml:89:                  - sleep
+charts/extensions/charts/responsibles/templates/responsibles.yaml:82:                  - sleep
+charts/extensions/charts/sast/templates/sast.yaml:89:                  - sleep
+charts/extensions/charts/sbom-generator/templates/sbom-generator.yaml:91:                  - sleep
+charts/extensions/charts/trivy/templates/trivy.yaml:105:                  - sleep
+chart files still running 'exec: sleep': 9
+sleep in image: None
+exec-sleep: deleted after 2s
+sleep-action: deleted after 22s
+exec-sleep     Killing             Stopping container c
+exec-sleep     FailedPreStopHook   PreStopHook failed
+sleep-action   Killing             Stopping container c
+RESULT F5: REPRODUCED (9 chart files still exec sleep; kubelet: FailedPreStopHook)
+
+## F6 odg-operator: helm template (existing review thread, still open on this head)
+_helm_template raised: FileNotFoundError [Errno 2] No such file or directory: 'helm'
+RESULT F6: REPRODUCED
+
+## F7 Dockerfile.debug (make build-docker-debug-local) no longer builds
+build exit: 1
+error running container: from /usr/bin/crun creating container for [/bin/sh -c apk add --no-cache     elfutils     libunwind     lz4-libs]: executable file `/bin/sh` not found: No such file or directory
+Error: building at STEP "RUN apk add --no-cache     elfutils     libunwind     lz4-libs": while running runtime: exit status 1
+RESULT F7: REPRODUCED
+
+## done (work dir: /Users/mbruns/.kiro/crew/scratch/dc408cd8/pr1281-ff037aa/work3)

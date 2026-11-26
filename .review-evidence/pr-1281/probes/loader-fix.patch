@@ -1,0 +1,9 @@
+--- a/Dockerfile
++++ b/Dockerfile
+@@ -102,2 +102,6 @@
+  && mkdir -p /rootfs/usr/lib64 /rootfs/lib64 \
++ && for loader in /rootfs/usr/lib/ld-linux-* /rootfs/usr/lib64/ld-linux-*; do \
++        [ -e "$loader" ] || continue; \
++        ln -sf "${loader#/rootfs}" "/rootfs${loader#/rootfs/usr}"; \
++    done \
+  && cp -a /clamav-libs/usr/lib64/. /rootfs/usr/lib64/ \

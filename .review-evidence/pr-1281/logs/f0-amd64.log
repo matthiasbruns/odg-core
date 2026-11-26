@@ -1,0 +1,6 @@
+date: 2026-11-26T17:04:55Z  sha: ff037aa34b72b3e78ef99f9de4a8f3c320bdcc4b  platform: linux/amd64  runtime: podman version 6.1.4
+image: localhost/odg-core:pr1281-ff037aa3-amd64 8b4582e8684b21465108434d3813fd8a01eb175a6ef6e2bd7d6e600544ae231f amd64
+ld-linux entries in image: usr/lib64/ld-linux-x86-64.so.2 
+PT_INTERP of /usr/bin/python3.14: /lib64/ld-linux-x86-64.so.2
+python3 -c print(1) -> qemu-x86_64-static: Could not open '/lib64/ld-linux-x86-64.so.2': No such file or directory
+/usr/bin/freshclam --version -> qemu-x86_64-static: Could not open '/lib64/ld-linux-x86-64.so.2': No such file or directory
